@@ -730,12 +730,12 @@ async function analyzeWithProxy(imageData, license) {
         indicators: [
           '🔒 Daily limit reached',
           `Used ${data.used || limit} of ${limit} free investigations today`,
-          '👉 Upgrade to Pro for 200 scans a month'
+          '👉 Try Pro free for 7 days, no card needed'
         ],
-        message: `You've used all ${limit} free scans for today. Upgrade to Pro for 200 scans a month.`,
+        message: `You've used all ${limit} free scans for today. Pro gives you 200 a month: try it free for 7 days, no card needed.`,
         method: 'error',
         error: 'DAILY_LIMIT_REACHED',
-        upgradeUrl: data.upgradeUrl || 'https://www.fauxspy.com/pro',
+        upgradeUrl: data.upgradeUrl || `${BACKEND_URL}/pro?start=monthly&from=extension-limit`,
         dailyLimitInfo: {
           used: data.used,
           limit

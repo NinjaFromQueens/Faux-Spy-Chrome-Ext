@@ -303,6 +303,13 @@ body {
   color: var(--noir-medium);
 }
 
+.upgrade-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
 /* ============================================================================
    SOCIAL INDICATOR
    ============================================================================ */

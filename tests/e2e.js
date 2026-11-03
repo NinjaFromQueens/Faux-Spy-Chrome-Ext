@@ -142,10 +142,10 @@ const verdict = over => ({
     await page.waitForSelector('.ai-badge-upgrade', { timeout: 5000 });
     const tip = await page.$eval('.ai-badge-upgrade', b => b.title);
     check('free-limit badge explains the limit (no "undefined")', /3 free scans/.test(tip) && !/undefined/.test(tip), tip);
-    const proTab = env.browser.waitForTarget(t => t.url().startsWith('https://www.fauxspy.com/pro'), { timeout: 5000 }).catch(() => null);
+    const proTab = env.browser.waitForTarget(t => t.url() === 'https://www.fauxspy.com/pro?start=monthly&from=extension-limit', { timeout: 5000 }).catch(() => null);
     await page.click('.ai-badge-upgrade');
     const proTarget = await proTab;
-    check('free-limit badge opens fauxspy.com/pro', !!proTarget, (await env.browser.pages()).map(p => p.url()));
+    check('free-limit badge opens the free trial checkout', !!proTarget, (await env.browser.pages()).map(p => p.url()));
     if (proTarget) await (await proTarget.page())?.close();
 
     // A web page other than fauxspy.com/success can't hand over a key.
@@ -164,6 +164,7 @@ const verdict = over => ({
     check('settings: pasted key activates Pro and the page switches to the Pro view',
       (await settings.$eval('#proLicenseDisplay', e => e.textContent)) === TEST_KEY && (await settings.$eval('#proTokenBalance', e => e.textContent)) === '200 tokens');
     check('settings: shows when the free trial ends', (await settings.$eval('#proExpiresLabel', e => e.textContent)) === 'Free trial ends:');
+    check('settings: says a card keeps Pro after the trial', /add a card under Manage Subscription/.test(await settings.$eval('#proExpires', e => e.textContent)));
     check('settings: "Buy more" carries the key to the token page',
       (await settings.$eval('#buyTokensLink', a => a.href)) === `https://www.fauxspy.com/buy-tokens?key=${TEST_KEY}`);
     check('settings page has no console errors', settingsErrors.length === 0, settingsErrors);

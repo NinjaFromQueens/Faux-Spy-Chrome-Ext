@@ -800,7 +800,7 @@ async function scanImage(img) {
       removeLoadingBadge(img);
       showUpgradePrompt(img, {
         message: result.indicators?.[0] || '🔒 Daily limit reached',
-        upgradeUrl: result.upgradeUrl || 'https://www.fauxspy.com/pro'
+        upgradeUrl: result.upgradeUrl || trialUrl('limit')
       });
     } else if (result?.error === 'TOKENS_EXHAUSTED') {
       log('🚫 Token balance exhausted');
@@ -880,7 +880,7 @@ async function checkUsageLimit() {
     limit,
     scans,
     message: `You've used today's ${limit} free scans. Pro gives you 200 a month.`,
-    upgradeUrl: 'https://www.fauxspy.com/pro'
+    upgradeUrl: trialUrl('limit')
   };
 }
 
@@ -1052,13 +1052,14 @@ function showUpgradePrompt(img, usageCheck) {
   const wrapper = getOrCreateWrapper(img);
   const badge = document.createElement('div');
   badge.className = 'ai-badge ai-badge-upgrade';
-  const labelText = usageCheck.upgradeLabel || 'Upgrade';
+  const labelText = usageCheck.upgradeLabel || 'Try Pro free';
   const star = document.createElement('span');
   star.textContent = '⭐';
   const label = document.createElement('span');
   label.textContent = labelText;
   badge.append(star, label);
-  badge.title = `${usageCheck.message || 'Upgrade to keep scanning'}\nClick to see plans`;
+  const action = usageCheck.upgradeLabel ? 'Click to see token packs' : 'Click to try Pro free for 7 days. No card needed.';
+  badge.title = `${usageCheck.message || 'Upgrade to keep scanning'}\n${action}`;
   badge.style.cursor = 'pointer';
 
   badge.addEventListener('click', (e) => {
@@ -1625,9 +1626,9 @@ async function scanVideo(video) {
           showVideoMessage(video, {
             icon: '🔒',
             title: 'Daily Limit Reached',
-            body: 'Upgrade to Pro for 200 scans a month.',
-            linkUrl: 'https://www.fauxspy.com/pro',
-            linkLabel: 'Upgrade to Pro →',
+            body: 'Pro gives you 200 scans a month. Try it free for 7 days, no card needed.',
+            linkUrl: result.upgradeUrl || trialUrl('limit'),
+            linkLabel: 'Try Pro free for 7 days →',
             color: 'orange'
           });
         } else {
@@ -2126,8 +2127,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         icon: '🔒',
         title: 'Daily Limit Reached',
         body: result.message || 'You\'ve used your free scans for today.',
-        linkUrl: 'https://www.fauxspy.com/pro',
-        linkLabel: 'Upgrade to Pro →',
+        linkUrl: result.upgradeUrl || trialUrl('limit'),
+        linkLabel: 'Try Pro free for 7 days →',
         color: 'orange'
       });
     } else if (result?.error === 'TOKENS_EXHAUSTED') {
@@ -2265,6 +2266,10 @@ function listenForCheckoutHandoff() {
   // The page may have posted before this script loaded; this tells it to ask again.
   window.postMessage({ source: 'fauxspy-extension', type: 'FAUXSPY_EXTENSION_READY' }, location.origin);
 }
+
+// Free users' upgrade prompts start the 7-day trial (no card) in one tap:
+// fauxspy.com/pro opens Stripe checkout itself when given ?start=.
+const trialUrl = from => `https://www.fauxspy.com/pro?start=monthly&from=extension-${from}`;
 
 // Upgrade and buy-tokens links open through the background, which adds the
 // license key for the token page without it ever touching this page's DOM.
@@ -2443,7 +2448,7 @@ function showAnimatedResultPanel(img, result) {
         <div class="ai-panel-pro-hint">
           <span class="ai-pro-hint-icon">💎</span>
           <span class="ai-pro-hint-text">${escapeHtml(result.proHint)}</span>
-          <a href="https://www.fauxspy.com/pro" target="_blank" class="ai-pro-hint-link">Upgrade →</a>
+          <a href="${trialUrl('result')}" target="_blank" rel="noopener" class="ai-pro-hint-link">Try Pro free →</a>
         </div>
       ` : ''}
       

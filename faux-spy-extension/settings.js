@@ -118,10 +118,11 @@ async function refreshLicenseUI() {
 
     const longDate = ms => new Date(ms).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     const onTrial = license.trialEndsAt && license.trialEndsAt > Date.now();
-    // During a free trial the first charge is when the trial ends, so say so.
+    // Trials start without a card, so Pro only continues if one is added;
+    // otherwise it ends with no charge.
     document.getElementById('proExpiresLabel').textContent = onTrial ? 'Free trial ends:' : 'Renews:';
     if (onTrial) {
-      proExpires.textContent = `${longDate(license.trialEndsAt)} (your plan and full allowance start then)`;
+      proExpires.textContent = `${longDate(license.trialEndsAt)}. To keep Pro, add a card under Manage Subscription before then. No card, no charge.`;
     } else {
       proExpires.textContent = license.expiresAt ? longDate(license.expiresAt) : '—';
     }

@@ -2,6 +2,26 @@
 
 Built from source by `node build-extension.js`; `npx web-ext lint` reports 0 errors.
 
+# 1.11.1
+
+Upload `faux-spy-firefox-v1.11.1.zip`, then paste each section into the matching field. It includes everything in 1.11.0.
+
+## Release notes (Version → Release notes)
+
+What's new in 1.11.1
+
+- Pro now starts with a 7-day free trial, no card needed. The "Try Pro free" buttons take you straight to it.
+- On a free trial, Settings shows when it ends and how to keep Pro (add a card under Manage Subscription). Without a card, the trial simply ends and you're not charged.
+
+## Notes to Reviewer (Version → Notes to Reviewer)
+
+Only wording and link changes. No new permissions, no new data collection, and no new hosts.
+
+- The upgrade buttons (popup, Settings, Case Files, free-limit messages) now open https://www.fauxspy.com/pro?start=monthly&from=extension-<place>. That page opens the trial checkout itself. The "from" value is just the name of the button's place (for example "popup") and contains no user data.
+- The Settings trial line now says a card is needed to keep Pro after the trial.
+
+---
+
 # 1.11.0
 
 Upload `faux-spy-firefox-v1.11.0.zip` once 1.10.0 is approved, then paste each section into the matching field.

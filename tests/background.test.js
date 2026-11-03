@@ -190,7 +190,13 @@ const keepAlive = setInterval(() => {}, 1000);
   await scenario('daily limit -> DAILY_LIMIT_REACHED, copy no longer says "unlimited"', {
     license: { isPro: false, plan: 'free' },
     fetchImpl: detectOnly(async () => json(429, { error: 'DAILY_LIMIT_REACHED', used: 3, limit: 3 })),
-    expect: r => r.error === 'DAILY_LIMIT_REACHED' && !JSON.stringify(r).toLowerCase().includes('unlimited'),
+    expect: r => r.error === 'DAILY_LIMIT_REACHED' && !JSON.stringify(r).toLowerCase().includes('unlimited')
+      && r.upgradeUrl === 'https://www.fauxspy.com/pro?start=monthly&from=extension-limit',
+  });
+  await scenario('daily limit -> the server\'s upgrade link wins over the built-in one', {
+    license: { isPro: false, plan: 'free' },
+    fetchImpl: detectOnly(async () => json(429, { error: 'DAILY_LIMIT_REACHED', used: 3, limit: 3, upgradeUrl: 'https://www.fauxspy.com/pro?from=server' })),
+    expect: r => r.upgradeUrl === 'https://www.fauxspy.com/pro?from=server',
   });
   {
     const env = freshEnv();
@@ -361,6 +367,8 @@ const keepAlive = setInterval(() => {}, 1000);
     const open = async url => { env.tabsCreated.length = 0; await env.send({ action: 'openUpgrade', url }); await sleep(10); return env.tabsCreated[0]; };
     check('buy-tokens link gets the license key added by the background', (await open('https://www.fauxspy.com/buy-tokens')) === 'https://www.fauxspy.com/buy-tokens?key=FAUX-1111-2222-3333-4444');
     check('upgrade link opens as-is', (await open('https://www.fauxspy.com/pro')) === 'https://www.fauxspy.com/pro');
+    const trial = 'https://www.fauxspy.com/pro?start=monthly&from=extension-limit';
+    check('trial link keeps its parameters', (await open(trial)) === trial);
     check('missing or foreign URLs open fauxspy.com/pro', (await open(null)) === 'https://www.fauxspy.com/pro' && (await open('https://evil.example/pro')) === 'https://www.fauxspy.com/pro');
     env.storage.license = { isPro: false, plan: 'free' };
     check('free users get no key in the buy-tokens URL', (await open('https://www.fauxspy.com/buy-tokens')) === 'https://www.fauxspy.com/buy-tokens');

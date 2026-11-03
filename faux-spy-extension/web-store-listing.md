@@ -57,7 +57,7 @@ Secret Agent ($9.99/month) or Master Spy ($99/year):
 Pro + Video (coming soon):
 • Everything above, plus AI video detection
 
-Every paid plan starts with a 7-day free trial and has a 14-day money-back guarantee.
+Every paid plan starts with a 7-day free trial (no card needed) and has a 14-day money-back guarantee.
 
 ### Website / Support
 - Official URL: https://www.fauxspy.com

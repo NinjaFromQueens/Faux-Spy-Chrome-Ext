@@ -306,9 +306,12 @@ function handleSettings() {
   chrome.runtime.openOptionsPage();
 }
 
+// Free users' upgrade buttons start the 7-day trial (no card) in one tap:
+// fauxspy.com/pro opens Stripe checkout itself when given ?start=.
+const trialUrl = from => `https://www.fauxspy.com/pro?start=monthly&from=extension-${from}`;
+
 function handleUpgrade() {
-  // v1.4: Open external Pro page on fauxspy.com
-  chrome.tabs.create({ url: 'https://www.fauxspy.com/pro' });
+  chrome.tabs.create({ url: trialUrl('popup') });
 }
 
 function handleManage() {
@@ -318,7 +321,7 @@ function handleManage() {
 async function handleCaseFiles() {
   const { license } = await chrome.storage.local.get('license');
   if (!license?.isPro) {
-    chrome.tabs.create({ url: 'https://www.fauxspy.com/pro' });
+    chrome.tabs.create({ url: trialUrl('casefiles') });
     UI.showToast('🔒 Case Files is a Pro feature', 3000);
     return;
   }
@@ -370,8 +373,7 @@ async function init() {
         const isPro = license?.isPro;
         
         if (!isPro) {
-          // Open Pro upgrade page in new tab
-          chrome.tabs.create({ url: 'https://www.fauxspy.com/pro' });
+          chrome.tabs.create({ url: trialUrl('deepdive') });
           UI.showToast('🔒 Deep Dive is a Pro feature', 3000);
           return; // Don't switch mode
         }
