@@ -478,8 +478,16 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === 'checkAI') {
     log('🖱️ Context menu clicked for:', info.srcUrl);
 
-    // Analyze the image
-    const result = await processAnalysis({ src: info.srcUrl });
+    // A blob: image can only be read by the page that made it, so ask the
+    // content script for its pixels. Without them, processAnalysis explains
+    // the image can't be scanned.
+    let src = info.srcUrl;
+    if (src?.startsWith('blob:') && tab?.id) {
+      const pixels = await chrome.tabs.sendMessage(tab.id, { action: 'captureImage', src }, { frameId: info.frameId ?? 0 }).catch(() => null);
+      if (typeof pixels === 'string' && pixels.startsWith('data:image/')) src = pixels;
+    }
+
+    const result = await processAnalysis({ src });
 
     // Show notification in the page
     if (tab?.id) {

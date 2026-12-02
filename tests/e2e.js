@@ -188,6 +188,29 @@ const verdict = over => ({
     await success.close();
     await settings.close();
 
+    // ── Images the page made itself (blob: links) ─────────────────────────
+    const blobPage = await env.browser.newPage();
+    const blobErrors = watchErrors(blobPage);
+    await blobPage.goto(`${env.origin}/blob.html`, { waitUntil: 'networkidle2' });
+    await blobPage.bringToFront();
+    await blobPage.waitForFunction(() => { const i = document.getElementById('b1'); return i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0; }, { timeout: 5000 });
+    nextDetectReply = { json: verdict() };
+    await investigate(blobPage, '#b1');
+    await blobPage.waitForSelector('.ai-result-panel-v8', { visible: true, timeout: 10000 });
+    const blobReq = env.requests.filter(r => /\/api\/detect(\?|$)/.test(r.url)).pop();
+    check('blob: image is scanned from its pixels (JPEG data, no URL)',
+      /^data:image\/jpeg;base64,/.test(blobReq?.body?.imageData || '') && !blobReq.body.imageUrl && blobReq.body.imageData.length > 1000,
+      { imageUrl: blobReq?.body?.imageUrl, imageData: (blobReq?.body?.imageData || '').slice(0, 40) });
+    // Right-click path: the background asks the page for the same pixels.
+    const blobSrc = await blobPage.$eval('#b1', i => i.src);
+    const captured = await env.worker.evaluate(async src => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      return chrome.tabs.sendMessage(tab.id, { action: 'captureImage', src });
+    }, blobSrc);
+    check('right-click capture: the page hands over the blob: image as JPEG data', /^data:image\/jpeg;base64,/.test(captured || ''), String(captured).slice(0, 60));
+    check('blob: page has no console errors', blobErrors.length === 0, blobErrors);
+    await blobPage.close();
+
     check('service worker threw no uncaught errors', env.swErrors.length === 0, env.swErrors);
   } finally {
     await env.close();

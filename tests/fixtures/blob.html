@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shared photo</title>
+  <!-- The photo is drawn in the page and shown from a blob: link, the way chat
+       apps and upload previews show pictures. The server can't fetch it. -->
+  <style>
+    body { margin: 0; padding: 40px; font-family: sans-serif; background: #f4f1ee; }
+    img { display: block; width: 420px; height: 420px; object-fit: cover; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Shared photo</h1>
+  <img id="b1" alt="Shared photo">
+  <script>
+    const c = document.createElement('canvas');
+    c.width = c.height = 800;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 800, 800);
+    grad.addColorStop(0, '#d98c5f');
+    grad.addColorStop(1, '#3b5b7a');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 800, 800);
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.beginPath(); g.arc(400, 330, 150, 0, Math.PI * 2); g.fill();
+    c.toBlob(b => { document.getElementById('b1').src = URL.createObjectURL(b); }, 'image/png');
+  </script>
+</body>
+</html>

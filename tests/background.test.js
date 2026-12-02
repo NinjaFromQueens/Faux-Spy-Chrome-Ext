@@ -19,12 +19,13 @@ const read = f => fs.readFileSync(path.join(EXT, f), 'utf8');
 
 function makeEnv(browser, { ortStub = null, dataConsent = false } = {}) {
   const storage = {};
-  const listeners = { message: [], installed: [], startup: [], changed: [], other: [] };
+  const listeners = { message: [], installed: [], startup: [], changed: [], menuClick: [], other: [] };
   const errors = [];
   const fetchLog = [];
   const tabsCreated = [];
   let uninstallUrl = null;
-  const env = { storage, listeners, errors, fetchLog, tabsCreated, fetchImpl: async () => { throw new Error('no fetch impl'); } };
+  const tabMessages = [];
+  const env = { storage, listeners, errors, fetchLog, tabsCreated, tabMessages, tabReply: () => undefined, fetchImpl: async () => { throw new Error('no fetch impl'); } };
   const evt = name => ({ addListener: fn => listeners[name].push(fn) });
   const manifest = JSON.parse(read(browser === 'firefox' ? 'manifest.firefox.json' : 'manifest.json'));
   const local = {
@@ -44,8 +45,8 @@ function makeEnv(browser, { ortStub = null, dataConsent = false } = {}) {
       setUninstallURL: u => { uninstallUrl = u; }, lastError: null,
     },
     storage: { local, onChanged: evt('changed') },
-    contextMenus: { create: (o, cb) => cb && cb(), onClicked: evt('other') },
-    tabs: { create: o => { tabsCreated.push(o.url); }, sendMessage: async () => {} },
+    contextMenus: { create: (o, cb) => cb && cb(), onClicked: evt('menuClick') },
+    tabs: { create: o => { tabsCreated.push(o.url); }, sendMessage: async (tabId, msg, opts) => { tabMessages.push({ tabId, msg, opts }); return env.tabReply(msg); } },
   };
   const ctx = {
     chrome, console: { log() {}, warn() {}, error: (...a) => errors.push(a.map(String).join(' ')) },
@@ -203,6 +204,31 @@ const keepAlive = setInterval(() => {}, 1000);
     env.fetchImpl = async () => json(200, {});
     const r = await scan(env, 'blob:https://x/abc');
     check('blob: image -> UNSCANNABLE_URL with message, no backend call', r.error === 'UNSCANNABLE_URL' && r.message && !env.fetchLog.some(u => u.includes('/api/detect')), r);
+  }
+
+  // ── Right-click on a blob: image ─────────────────────────────────────────
+  {
+    const env = freshEnv();
+    let detectBody = null;
+    env.fetchImpl = async (u, o) => {
+      if (u.includes('/api/detect')) { detectBody = JSON.parse(o.body); return json(200, { success: true, isAI: true, aiProbability: 0.9, category: 'ai', verdictLabel: 'Likely AI' }); }
+      return json(200, {});
+    };
+    const PIXELS = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    env.tabReply = msg => (msg.action === 'captureImage' ? PIXELS : undefined);
+    await env.listeners.menuClick[0]({ menuItemId: 'checkAI', srcUrl: 'blob:https://chat.example/123', frameId: 4 }, { id: 7 });
+    const ask = env.tabMessages.find(m => m.msg.action === 'captureImage');
+    const shown = env.tabMessages.find(m => m.msg.action === 'showContextResult')?.msg;
+    check('right-click blob: image -> asks the page (right frame) for its pixels', ask?.tabId === 7 && ask.msg.src === 'blob:https://chat.example/123' && ask.opts?.frameId === 4, env.tabMessages);
+    check('right-click blob: image -> pixels sent as imageData and the verdict shown', detectBody?.imageData === PIXELS && !detectBody.imageUrl && shown?.result?.verdictLabel === 'Likely AI', { detectBody, result: shown?.result });
+  }
+  {
+    const env = freshEnv();
+    env.fetchImpl = async () => json(200, {});
+    env.tabReply = () => null; // the page couldn't find or read the image
+    await env.listeners.menuClick[0]({ menuItemId: 'checkAI', srcUrl: 'blob:https://chat.example/456' }, { id: 7 });
+    const shown = env.tabMessages.find(m => m.msg.action === 'showContextResult')?.msg;
+    check('right-click blob: image the page can\'t read -> "can\'t be scanned" message, no backend call', shown?.result?.error === 'UNSCANNABLE_URL' && !env.fetchLog.some(u => u.includes('/api/detect')), shown);
   }
 
   // ── Local model never blocks a scan ──────────────────────────────────────

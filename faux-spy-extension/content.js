@@ -698,6 +698,29 @@ function throttleRAF(fn) {
 // IMAGE SCANNING
 // ============================================================================
 
+// Some sites build images in the page and show them from a blob: link (chat
+// apps, uploads, editors). The server can't fetch those, but they belong to
+// the page itself, so the canvas isn't tainted and we can send the pixels.
+const CAPTURE_MAX_SIDE = 1600;
+function captureImagePixels(img) {
+  try {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return null;
+    const scale = Math.min(1, CAPTURE_MAX_SIDE / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; // JPEG has no transparency; keep see-through parts white, not black
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.92);
+  } catch (_tainted) {
+    return null;
+  }
+}
+
 async function scanImage(img) {
   if (!img) {
     console.warn('⚠️ Scan called with null/undefined image');
@@ -735,7 +758,9 @@ async function scanImage(img) {
     }
 
     const imageData = {
-      src: bestUrl,
+      // If the capture fails, the blob: link goes through and the background
+      // answers with its "can't be scanned" message.
+      src: bestUrl.startsWith('blob:') ? (captureImagePixels(img) || bestUrl) : bestUrl,
       width: img.naturalWidth || img.width,
       height: img.naturalHeight || img.height,
       alt: img.alt || '',
@@ -2115,6 +2140,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'clearHighlights') {
     clearAllHighlights();
     sendResponse({ success: true });
+  }
+
+  // Right-click on a blob: image: only the page can read it.
+  if (request.action === 'captureImage') {
+    const img = Array.from(document.images).find(i => i.currentSrc === request.src || i.src === request.src);
+    sendResponse(img ? captureImagePixels(img) : null);
+    return;
   }
 
   if (request.action === 'showContextResult') {
